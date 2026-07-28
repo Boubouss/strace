@@ -1,8 +1,31 @@
 #include "ft_strace.h"
 
-int main(int ac, char** av) {
-  if (ac != 1) return 1;
+int main(int ac, char** av, char **env) {
+  if (ac < 2) {
+    fprintf(stderr, "strace: must have PROG [ARGS] or -p PID\n");
+    return 1;
+  }
 
+  t_strace s;
+  memset((void*)&s, 0, sizeof(t_strace));
+  
+  s.args = av + 1;
 
-  return 0;
+  // Tester aves stat le fichier tel quel, si non construire et tester en utilisant le PATH (comme minishell), sinon renvoyer une erreur 
+  if (search_exe(&s) == -1) return (fprintf(stderr, "strace: Can't stat '%s': %s\n", s.args[0], strerror(errno)), 1);
+  
+  s.pid = fork();
+
+  if (s.pid == -1) return (fprintf(stderr, "strace: %s\n", strerror(errno)), 1);
+
+  if (s.pid == 0) {
+    if (raise(SIGSTOP) != 0) _exit(1);
+    execve(s.args[0], s.args, env);
+    _exit(1);
+  } 
+
+  if (init_tracee(&s) == -1) return 1;
+  tracer_loop(&s);
+
+  return s.res;
 }

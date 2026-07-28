@@ -7,7 +7,9 @@ CPPFLAGS	:= -Iinclude -MMD -MP
 SRC_DIR		:= src
 OBJ_DIR		:= obj
 
-SRCS		:= main.c 
+SRCS		:= main.c \
+					 parsing.c \
+					 tracer.c
 
 OBJS		:= $(SRCS:%.c=$(OBJ_DIR)/%.o)
 DEPS		:= $(OBJS:.o=.d)
