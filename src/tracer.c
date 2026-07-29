@@ -32,6 +32,7 @@ void  tracer_loop(t_strace* s) {
     if (WSTOPSIG(s->status) == (SIGTRAP | 0x80)) {
       s->started = 1;
       fprintf(stderr, "sys-call-stop\n");
+      decode_syscall(s);
       if (call_ptrace(PTRACE_SYSCALL, s, NULL) == -1) break;
     }
     else if (WSTOPSIG(s->status) == SIGTRAP && (s->status >> 16) != 0) {
