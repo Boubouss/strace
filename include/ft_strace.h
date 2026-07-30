@@ -1,7 +1,11 @@
 #ifndef FT_STRACE_H
 # define FT_STRACE_H
 
-# define NSYSCALL 451
+# define NSYSCALL       451
+# define NERRNO         134
+# define MAXNARGS       6
+# define _GNU_SOURCE
+
 
 # include <sys/stat.h>
 # include <sys/wait.h>
@@ -16,6 +20,22 @@
 # include <signal.h>
 # include <stdio.h>
 # include <elf.h>
+# include <fcntl.h>
+# include <ctype.h>
+
+typedef enum e_argtype {
+  ARG_RAW = 0,
+  ARG_INT = 1,
+  ARG_PTR = 2,
+  ARG_STR = 3,
+  ARG_FLAGS = 4,
+  ARG_FD = 5,
+} t_argtype;
+
+typedef enum e_ret_type {
+  RET_INT = 0,
+  RET_PTR,
+} t_rettype;
 
 typedef struct s_user_regs_struct_32 {
    uint32_t  ebx;
@@ -51,9 +71,10 @@ typedef struct s_regs {
 } t_regs;
 
 typedef struct s_syscall {
-  const char* name;
-  int         nargs;
-  int         argtypes[6];
+  const char*       name;
+  int               nargs;
+  t_rettype         rettype;
+  t_argtype         argtypes[6];
 } t_syscall;
 
 typedef struct s_strace {
@@ -63,14 +84,20 @@ typedef struct s_strace {
   int             res;
   int             status;
   int             started;
+  int             memfd;
 } t_strace;
 
 extern const t_syscall        g_syscall64[NSYSCALL];
 extern const t_syscall        g_syscall32[NSYSCALL];
+extern const char*            g_errno_names[NERRNO];
 
 int                           search_exe(t_strace* s);
 int                           init_tracee(t_strace* s);
 void                          tracer_loop(t_strace* s);
 void                          decode_syscall(t_strace* s);
+void                          print_syscall_entry(t_strace* s, const t_syscall* sc);
+void                          print_syscall_exit(t_strace* s, const t_syscall* sc);
+void                          print_signal(t_strace* s);
+void                          print_end(t_strace* s);
 
 #endif

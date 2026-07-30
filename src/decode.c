@@ -23,6 +23,14 @@ static void convert_regs_64(t_strace* s, struct user_regs_struct* regs) {
   s->regs.args[5] = regs->r9;
 }
 
+static const t_syscall* get_syscall(unsigned long id, int is_32) {
+  if (id >= NSYSCALL) return NULL;
+
+  if (is_32) return g_syscall32[id].name != NULL ? &g_syscall32[id] : NULL;
+  
+  return g_syscall64[id].name != NULL ? &g_syscall64[id] : NULL;
+}
+
 void  decode_syscall(t_strace* s) {
   union u_regs u;
   struct iovec iov = { .iov_base = &u, .iov_len = sizeof(u) };
@@ -31,18 +39,8 @@ void  decode_syscall(t_strace* s) {
   if (iov.iov_len == sizeof(t_user_regs_struct_32)) convert_regs_32(s, &u.r32);
   else convert_regs_64(s, &u.r64);
 
-  if (s->regs.ret == -ENOSYS) {
-    // Entree d'un syscall
-    if (s->regs.is_32) fprintf(stderr, "[32] ");
-    else fprintf(stderr, "[64] ");
-    fprintf(stderr, "entry syscall=%lu\n", s->regs.ncall);
-  } else {
-    // Sortie d'un syscall
-    if (s->regs.is_32) fprintf(stderr, "[32] ");
-    else fprintf(stderr, "[64] ");
-    fprintf(stderr, "exit syscall=%lu ret=%ld\n", s->regs.ncall, s->regs.ret);
-    memset((void*)&s->regs, 0, sizeof(t_regs));
-  }
-
-
+  const t_syscall* sc = get_syscall(s->regs.ncall, s->regs.is_32);
+  
+  if (s->regs.ret == -ENOSYS) print_syscall_entry(s, sc);
+  else print_syscall_exit(s, sc);
 }

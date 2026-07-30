@@ -10,7 +10,9 @@ OBJ_DIR		:= obj
 SRCS		:= main.c \
 					 parsing.c \
 					 tracer.c \
-					 decode.c
+					 decode.c \
+					 print.c \
+					 ref_table.c
 
 OBJS		:= $(SRCS:%.c=$(OBJ_DIR)/%.o)
 DEPS		:= $(OBJS:.o=.d)

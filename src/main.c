@@ -26,6 +26,8 @@ int main(int ac, char** av, char **env) {
 
   if (init_tracee(&s) == -1) return 1;
   tracer_loop(&s);
+  print_end(&s);
+  if (s.memfd != -1) close(s.memfd);
 
   return s.res;
 }
