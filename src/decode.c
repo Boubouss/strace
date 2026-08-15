@@ -23,7 +23,7 @@ static void convert_regs_64(t_strace* s, struct user_regs_struct* regs) {
   s->regs.args[5] = regs->r9;
 }
 
-static const t_syscall* get_syscall(unsigned long id, int is_32) {
+const t_syscall* get_syscall(unsigned long id, int is_32) {
   if (id >= NSYSCALL) return NULL;
 
   if (is_32) return g_syscall32[id].name != NULL ? &g_syscall32[id] : NULL;
@@ -40,7 +40,13 @@ void  decode_syscall(t_strace* s) {
   else convert_regs_64(s, &u.r64);
 
   const t_syscall* sc = get_syscall(s->regs.ncall, s->regs.is_32);
-  
-  if (s->regs.ret == -ENOSYS) print_syscall_entry(s, sc);
-  else print_syscall_exit(s, sc);
+
+  if (s->regs.ret == -ENOSYS) {
+    if (s->mode == MODE_CALLS) print_syscall_entry(s, sc);
+    else stats_syscall_entry(s);
+  } 
+  else {
+    if (s->mode == MODE_CALLS) print_syscall_exit(s, sc);
+    else stats_syscall_exit(s);
+  }
 }

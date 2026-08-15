@@ -1,10 +1,10 @@
 #ifndef FT_STRACE_H
 # define FT_STRACE_H
 
+# define _GNU_SOURCE
 # define NSYSCALL       451
 # define NERRNO         134
 # define MAXNARGS       6
-# define _GNU_SOURCE
 
 
 # include <sys/stat.h>
@@ -22,6 +22,24 @@
 # include <elf.h>
 # include <fcntl.h>
 # include <ctype.h>
+# include <time.h>
+
+typedef struct s_syscall_stat {
+  struct s_syscall_stat* next;
+  struct s_syscall_stat* prev;
+  long              duration;
+  long              start;
+  int               id;
+  int               calls;
+  int               errs;
+} t_syscall_stat;
+
+typedef struct s_stats {
+  t_syscall_stat      tab[NSYSCALL];
+  t_syscall_stat*     first;
+  t_syscall_stat*     current;
+  long                duration;
+} t_stats;
 
 typedef enum e_argtype {
   ARG_RAW = 0,
@@ -77,10 +95,17 @@ typedef struct s_syscall {
   t_argtype         argtypes[6];
 } t_syscall;
 
+typedef enum e_type_mode {
+  MODE_CALLS = 0,
+  MODE_STATS = 1,
+} type_mode;
+
 typedef struct s_strace {
+  t_stats*        stats;
   t_regs          regs;
   char**          args;
   pid_t           pid;
+  type_mode       mode;
   int             res;
   int             status;
   int             started;
@@ -99,5 +124,9 @@ void                          print_syscall_entry(t_strace* s, const t_syscall* 
 void                          print_syscall_exit(t_strace* s, const t_syscall* sc);
 void                          print_signal(t_strace* s);
 void                          print_end(t_strace* s);
+void                          print_stats(t_strace* s);
+void                          stats_syscall_entry(t_strace* s);
+void                          stats_syscall_exit(t_strace* s);
+const t_syscall*              get_syscall(unsigned long id, int is_32);
 
 #endif

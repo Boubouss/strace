@@ -135,3 +135,53 @@ void print_end(t_strace* s) {
     fprintf(stderr, "+++ killed by SIG%s +++\n", abbr != NULL ? abbr : "???");
   } else if (WIFEXITED(s->status)) fprintf(stderr, "+++ exited with %d +++\n", WEXITSTATUS(s->status));
 }
+
+static void prepare_stat_tab(t_syscall_stat** stat_tab, t_syscall_stat* st) {
+  for (int i = 0; i < NSYSCALL; i++) {
+    stat_tab[i] = st;
+    st = st->next;
+    if (st == NULL) break;
+  }
+  int swp = 0;
+  for (int i = 0; i < NSYSCALL; i++) {
+    swp = 0;
+    for (int j = 0; j < NSYSCALL - 1; j++) {
+      if (stat_tab[j] != NULL && stat_tab[j + 1] != NULL && stat_tab[j]->duration < stat_tab[j + 1]->duration)
+      {
+        t_syscall_stat* tmp = stat_tab[j];
+        stat_tab[j] = stat_tab[j + 1];
+        stat_tab[j + 1] = tmp;
+        swp = 1;
+      }
+    }
+    if (swp == 0) break;
+  }
+
+}
+
+void  print_stats(t_strace* s) {
+
+  t_syscall_stat* stat_tab[NSYSCALL];
+  memset(stat_tab, 0, NSYSCALL * sizeof(t_syscall_stat*));
+  t_syscall_stat* st = s->stats->first;
+  if (st == NULL) return;
+  
+  prepare_stat_tab(stat_tab, st);
+
+  const t_syscall* sc;
+
+  fprintf(stderr, "%% time     seconds  usecs/call     calls    errors syscall\n");
+  fprintf(stderr, "------ ----------- ----------- --------- --------- ----------------\n");
+  for (int i = 0; i < NSYSCALL; i++) {
+    st = stat_tab[i];
+    if (st == NULL) break;
+    sc = get_syscall(st->id, s->regs.is_32);
+    float pct = s->stats->duration != 0 ? 100.0 * st->duration / s->stats->duration : 0;
+    float secs = st->duration / 1000000000.0;
+    long usecs = st->duration / st->calls / 1000;
+
+    fprintf(stderr, "%6.2f %11.6f %11ld %9d %9d %s\n", pct, secs, usecs, st->calls, st->errs, sc != NULL ? sc->name : "???");
+
+  }
+  fprintf(stderr, "------ ----------- ----------- --------- --------- ----------------\n");
+} 

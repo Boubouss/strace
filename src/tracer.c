@@ -19,6 +19,9 @@ static int call_ptrace(enum __ptrace_request op, t_strace* s, void* data) {
 }
 
 void  tracer_loop(t_strace* s) {
+  struct timespec tp;
+  clock_gettime(CLOCK_MONOTONIC, &tp);
+  s->stats->duration = tp.tv_sec * 1000000000L + tp.tv_nsec;
   while (1) {
     while (waitpid(s->pid, &s->status, 0) == -1) {
       if (errno != EINTR) {
@@ -48,6 +51,9 @@ void  tracer_loop(t_strace* s) {
       if (call_ptrace(PTRACE_SYSCALL, s, s->started ? (void*)(long)WSTOPSIG(s->status) : NULL) == -1) break;
     }
   }
+  clock_gettime(CLOCK_MONOTONIC, &tp);
+
+  s->stats->duration = (tp.tv_sec * 1000000000L + tp.tv_nsec) - s->stats->duration;
 }
 
 static int init_failed(pid_t pid, char* msg, int k) {

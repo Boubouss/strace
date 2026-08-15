@@ -12,7 +12,8 @@ SRCS		:= main.c \
 					 tracer.c \
 					 decode.c \
 					 print.c \
-					 ref_table.c
+					 ref_table.c \
+					 stats.c
 
 OBJS		:= $(SRCS:%.c=$(OBJ_DIR)/%.o)
 DEPS		:= $(OBJS:.o=.d)
