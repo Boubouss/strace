@@ -29,7 +29,7 @@ int main(int ac, char** av, char **env) {
 
   if (s.pid == 0) {
     if (raise(SIGSTOP) != 0) _exit(1);
-    execve(s.args[0], s.args, env);
+    execve(s.exe_path, s.args, env);
     _exit(1);
   } 
 

@@ -23,6 +23,7 @@
 # include <fcntl.h>
 # include <ctype.h>
 # include <time.h>
+# include <limits.h>
 
 typedef struct s_syscall_stat {
   struct s_syscall_stat* next;
@@ -106,6 +107,7 @@ typedef struct s_strace {
   char**          args;
   pid_t           pid;
   type_mode       mode;
+  char            exe_path[PATH_MAX];
   int             res;
   int             status;
   int             started;
